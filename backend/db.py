@@ -107,6 +107,56 @@ CREATE TABLE IF NOT EXISTS audit_log(
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   table_name TEXT, row_id INTEGER, action TEXT, detail TEXT, actor TEXT, created_at TEXT
 );
+CREATE TABLE IF NOT EXISTS cave_day_window(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  shift_no TEXT NOT NULL UNIQUE,
+  work_date TEXT NOT NULL,
+  kind TEXT NOT NULL DEFAULT '正式',
+  status TEXT NOT NULL,
+  pending_count INTEGER NOT NULL,
+  edge_count INTEGER NOT NULL,
+  reject_reason TEXT,
+  intent_id INTEGER,
+  actor TEXT,
+  created_at TEXT,
+  updated_at TEXT
+);
+CREATE TABLE IF NOT EXISTS cave_day_next_edge(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  window_id INTEGER NOT NULL,
+  shift_no TEXT NOT NULL,
+  rack_no TEXT NOT NULL,
+  work_date TEXT NOT NULL,
+  next_date TEXT NOT NULL,
+  status TEXT NOT NULL,
+  actor TEXT,
+  created_at TEXT,
+  UNIQUE(window_id, rack_no)
+);
+CREATE TABLE IF NOT EXISTS cave_day_intent(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  shift_no TEXT NOT NULL,
+  work_date TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  status TEXT NOT NULL,
+  pending_count INTEGER NOT NULL,
+  reject_reason TEXT,
+  promoted_window_id INTEGER,
+  actor TEXT,
+  created_at TEXT,
+  updated_at TEXT
+);
+CREATE TABLE IF NOT EXISTS cave_day_archive(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  window_id INTEGER NOT NULL,
+  rack_no TEXT NOT NULL,
+  work_date TEXT NOT NULL,
+  source_status TEXT NOT NULL,
+  readonly INTEGER NOT NULL DEFAULT 1,
+  actor TEXT,
+  created_at TEXT,
+  UNIQUE(window_id, rack_no)
+);
 """
 
 

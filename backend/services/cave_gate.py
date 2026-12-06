@@ -26,13 +26,22 @@ def snapshot(ref: str = "") -> dict[str, Any]:
             "ok": ok,
             "detail": ("已有记录" if ok else "尚无记录") + (f" · 引用={ref}" if ref else ""),
         })
+    # 真门闩：次日翻面席读 cave_day_next_edge 集合；无挂边日结不得判可巡绿
+    from services import flips_svc
+    patrol = flips_svc.next_day_patrol_set()
+    checks.append({
+        "title": "次日翻面挂边",
+        "ok": bool(patrol["ok"]),
+        "detail": patrol["detail"],
+    })
     from services.rules import rules_bundle
     return {
         "ref": ref,
         "pages": out,
+        "patrol": patrol,
         "rules": rules_bundle(),
         "readiness": {
-            "summary_zh": "联读齐套概览（基线占位，功能题再钉门闩）",
+            "summary_zh": "联读齐套概览（含次日翻面挂边门闩）",
             "checks": checks,
         },
     }
@@ -44,6 +53,16 @@ def triage() -> dict[str, Any]:
     for c in snap["readiness"]["checks"]:
         if not c["ok"]:
             items.append({"kind": "缺册", "ref": c["title"], "text": c["detail"]})
+    # 队列同拒：旁路账册里的缺挂拒因进入阻断队列
+    from db import connect
+    with connect() as conn:
+        rejected = conn.execute(
+            "SELECT shift_no, reject_reason FROM cave_day_intent"
+            " WHERE status='拒绝' AND reject_reason IS NOT NULL AND reject_reason != ''"
+            " ORDER BY id DESC"
+        ).fetchall()
+    for r in rejected:
+        items.append({"kind": "日结拒因", "ref": dict(r)["shift_no"], "text": dict(r)["reject_reason"]})
     from services.rules import all_rule_entries
     for e in all_rule_entries():
         if e.get("status") in {"草稿", "试焙", "试煮", "试凝", "试拆", "试配", "失败"}:

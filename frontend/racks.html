@@ -35,6 +35,18 @@
       <pre id="summary-box" class="mono"></pre>
     </section>
     <section class="card">
+      <h2>班次日结</h2>
+      <div class="row" data-write-only>
+        <label>班次<input id="day-close-shift" placeholder="如 甲班" value="甲班" /></label>
+        <button type="button" id="btn-day-close">正式日结（同事务写窗+挂边）</button>
+        <button type="button" id="btn-day-close-intent">仅沉意图（旁路·正式零改）</button>
+      </div>
+      <p class="muted">规则：缺挂边则日结窗不正式、整笔回滚；同班次双日结不双窗。</p>
+      <div id="day-close-out" class="mono"></div>
+      <h3>日结窗（仅正式，无半结）</h3>
+      <div id="day-window-list" class="muted">加载中…</div>
+    </section>
+    <section class="card">
       <h2>联读</h2>
       <div class="row">
         <label>引用键<input id="cross-ref" placeholder="批号/引用" /></label>

@@ -82,6 +82,34 @@ def search_keyword(kw: str) -> list[dict[str, Any]]:
     return [r for r in rows if kw in "|".join(str(v) for v in r.values())]
 
 
+# ---- 次日翻面：升正后改读次日边集合，无挂边不得刷绿 ----
+def next_day_patrol_set() -> dict[str, Any]:
+    """次日翻面席读的集合来自 cave_day_next_edge；空集合即判红，禁止假绿。"""
+    with connect() as conn:
+        rows = conn.execute(
+            "SELECT e.*, r.shelf AS shelf FROM cave_day_next_edge e"
+            " LEFT JOIN cave_rack r ON r.rack_no = e.rack_no"
+            " ORDER BY e.id"
+        ).fetchall()
+    items = [dict(r) for r in rows]
+    return {
+        "title": "次日翻面挂边",
+        "ok": bool(items),
+        "count": len(items),
+        "items": items,
+        "detail": ("已挂次日边，可巡" if items else "无挂边日结：次日读集合空，禁止可巡绿"),
+    }
+
+
+def archived_pending() -> list[dict[str, Any]]:
+    """当日未完批升正后进入只读归档。"""
+    with connect() as conn:
+        rows = conn.execute(
+            "SELECT * FROM cave_day_archive WHERE readonly=1 ORDER BY id"
+        ).fetchall()
+    return [dict(r) for r in rows]
+
+
 def summarize() -> dict[str, Any]:
     rows = list_items(500)
     by: dict[str, int] = {}

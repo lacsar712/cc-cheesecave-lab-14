@@ -8,6 +8,17 @@
     const sum = await CC.get(api + "/summary");
     document.getElementById("summary-box").textContent = JSON.stringify(sum, null, 2);
   }
+  async function refreshDayBadge() {
+    const el = document.getElementById("day-badge");
+    try {
+      const badge = await CC.get("/api/ripenings/day-badge");
+      if (badge.show) {
+        el.innerHTML = '<span class="chip ok">日结正式</span> ' + badge.text;
+      } else {
+        el.innerHTML = '<span class="chip warn">无日结徽</span> 尚无正式日结（意图/拒绝阶段不挂徽）';
+      }
+    } catch (e) { el.textContent = e.message || String(e); }
+  }
   function bind() {
     CC.wireChrome();
     document.getElementById("btn-refresh").onclick = () => refresh().catch((e) => CC.flash(e, true));
@@ -35,7 +46,7 @@
   function start() {
     bind();
     setTimeout(async () => {
-      try { await CC.boot(title); await refresh(); }
+      try { await CC.boot(title); await refresh(); await refreshDayBadge(); }
       catch (e) { CC.flash(e, true); }
     }, 50);
   }

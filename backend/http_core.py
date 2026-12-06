@@ -129,6 +129,87 @@ def handle(method: str, path: str, body: dict | None, cookies: dict, headers: di
             return json_bytes({"error": "未登录"}, 401) + (None, None, None)
         return json_bytes(gate.board()) + (None, None, None)
 
+    # ---- 日结口：日结窗 / 次日边 / 旁路意图 ----
+    if path == "/api/racks/day-close" and method == "POST":
+        try:
+            u = require_write(req)
+        except PermissionError as e:
+            return json_bytes({"error": str(e)}, 403) + (None, None, None)
+        from services import racks_svc
+        try:
+            result = racks_svc.close_day(str((body or {}).get("shift") or "当班"), u["username"])
+        except ValueError as e:
+            return json_bytes({"error": str(e)}, 400) + (None, None, None)
+        return json_bytes(result) + (None, None, None)
+    if path == "/api/racks/day-close/intent" and method == "POST":
+        try:
+            u = require_write(req)
+        except PermissionError as e:
+            return json_bytes({"error": str(e)}, 403) + (None, None, None)
+        from services import racks_svc
+        try:
+            intent = racks_svc.close_day_intent(str((body or {}).get("shift") or "当班"), u["username"])
+        except ValueError as e:
+            return json_bytes({"error": str(e)}, 400) + (None, None, None)
+        return json_bytes({"intent": intent}) + (None, None, None)
+    if path == "/api/racks/day-close/promote" and method == "POST":
+        try:
+            u = require_write(req)
+        except PermissionError as e:
+            return json_bytes({"error": str(e)}, 403) + (None, None, None)
+        from services import racks_svc
+        try:
+            intent_id = int((body or {}).get("intent_id"))
+            result = racks_svc.promote_intent(intent_id, u["username"])
+        except (ValueError, TypeError) as e:
+            return json_bytes({"error": str(e)}, 400) + (None, None, None)
+        return json_bytes(result) + (None, None, None)
+    if path == "/api/racks/day-close/windows" and method == "GET":
+        try:
+            require_login(req)
+        except PermissionError:
+            return json_bytes({"error": "未登录"}, 401) + (None, None, None)
+        from services import racks_svc
+        return json_bytes({"windows": racks_svc.list_day_windows()}) + (None, None, None)
+    if path.startswith("/api/racks/day-close/windows/") and method == "GET":
+        try:
+            require_login(req)
+        except PermissionError:
+            return json_bytes({"error": "未登录"}, 401) + (None, None, None)
+        from services import racks_svc
+        try:
+            window_id = int(path.rsplit("/", 1)[-1])
+            detail = racks_svc.day_window_detail(window_id)
+        except ValueError as e:
+            return json_bytes({"error": str(e)}, 400) + (None, None, None)
+        return json_bytes({"window": detail}) + (None, None, None)
+    if path == "/api/flips/next-day" and method == "GET":
+        try:
+            require_login(req)
+        except PermissionError:
+            return json_bytes({"error": "未登录"}, 401) + (None, None, None)
+        from services import flips_svc
+        return json_bytes(flips_svc.next_day_patrol_set()) + (None, None, None)
+    if path.startswith("/api/racks/day-close/intents/") and method == "GET":
+        try:
+            require_login(req)
+        except PermissionError:
+            return json_bytes({"error": "未登录"}, 401) + (None, None, None)
+        from services import cave_day_svc
+        try:
+            intent_id = int(path.rsplit("/", 1)[-1])
+            intent = cave_day_svc.get_intent(intent_id)
+        except ValueError as e:
+            return json_bytes({"error": str(e)}, 400) + (None, None, None)
+        return json_bytes({"intent": intent}) + (None, None, None)
+    if path == "/api/ripenings/day-badge" and method == "GET":
+        try:
+            require_login(req)
+        except PermissionError:
+            return json_bytes({"error": "未登录"}, 401) + (None, None, None)
+        from services import ripenings_svc
+        return json_bytes(ripenings_svc.page_bundle()["day_close_badge"]) + (None, None, None)
+
     from services import API_MAP
     for slug, modname in API_MAP.items():
         base = f"/api/{slug}"

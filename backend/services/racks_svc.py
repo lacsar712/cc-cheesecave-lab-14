@@ -82,6 +82,55 @@ def search_keyword(kw: str) -> list[dict[str, Any]]:
     return [r for r in rows if kw in "|".join(str(v) for v in r.values())]
 
 
+# ---- 日结口（上架入窖页点日结）----
+def close_day(shift: str = "当班", actor: str = "system") -> dict[str, Any]:
+    """甲路径正式日结：日结窗与次日边同事务双写，缺挂边整笔回滚、正式零增。"""
+    from services import cave_day_svc
+    window = cave_day_svc.formal_close(shift, actor)
+    return {"window": window}
+
+
+def close_day_intent(shift: str = "当班", actor: str = "system") -> dict[str, Any]:
+    """乙路径：日结意图沉旁路账册，正式零改。"""
+    from services import cave_day_svc
+    return cave_day_svc.sink_intent(shift, actor)
+
+
+def promote_intent(intent_id: int, actor: str = "system") -> dict[str, Any]:
+    """乙路径升正：同事务双写，翻面改读次日边集合。"""
+    from services import cave_day_svc
+    window = cave_day_svc.promote_intent(intent_id, actor)
+    return {"window": window, "intent_id": intent_id}
+
+
+def list_day_windows() -> list[dict[str, Any]]:
+    """日结列表无半结：只返回正式窗。"""
+    from services import cave_day_svc
+    return cave_day_svc.list_formal_windows()
+
+
+def day_window_detail(window_id: int) -> dict[str, Any]:
+    """日结详情：附缺挂拒因与次日边集合。"""
+    from services import cave_day_svc
+    with connect() as conn:
+        wr = conn.execute("SELECT * FROM cave_day_window WHERE id=?", (window_id,)).fetchone()
+        if not wr:
+            raise ValueError("日结窗不存在")
+        window = dict(wr)
+        edges = [dict(r) for r in conn.execute(
+            "SELECT * FROM cave_day_next_edge WHERE window_id=? ORDER BY id", (window_id,)
+        ).fetchall()]
+        intents = [dict(r) for r in conn.execute(
+            "SELECT * FROM cave_day_intent WHERE promoted_window_id=? OR shift_no=? ORDER BY id",
+            (window_id, window["shift_no"]),
+        ).fetchall()]
+    reject_reasons = [i.get("reject_reason") for i in intents if i.get("reject_reason")]
+    window["edges"] = edges
+    window["reject_reasons"] = reject_reasons
+    window["reject_reason"] = window.get("reject_reason") or (reject_reasons[0] if reject_reasons else None)
+    return window
+
+
 def summarize() -> dict[str, Any]:
     rows = list_items(500)
     by: dict[str, int] = {}

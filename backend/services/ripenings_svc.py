@@ -92,11 +92,21 @@ def summarize() -> dict[str, Any]:
 
 
 def page_bundle() -> dict[str, Any]:
+    from services import cave_day_svc
+    window = cave_day_svc.latest_formal_window()
+    badge = {
+        "show": bool(window),
+        "status": window["status"] if window else None,
+        "shift_no": window["shift_no"] if window else None,
+        "edge_count": window["edge_count"] if window else 0,
+        "text": (f"日结正式 · {window['shift_no']} · 挂边{window['edge_count']}" if window else "无正式日结"),
+    }
     return {
         "service": "ripenings_svc.py",
         "title": "成熟终点",
         "table": "ripen_judge",
         "summary": summarize(),
+        "day_close_badge": badge,
         "note": "成熟终点写口只服务本工序；下游可读须走 cave_gate 联读。",
         "key_field": "ripen_no",
     }

@@ -8,6 +8,21 @@
     const sum = await CC.get(api + "/summary");
     document.getElementById("summary-box").textContent = JSON.stringify(sum, null, 2);
   }
+  async function refreshNextDay() {
+    const el = document.getElementById("next-day-box");
+    try {
+      const set = await CC.get("/api/flips/next-day");
+      const chip = '<span class="chip ' + (set.ok ? "ok" : "warn") + '">' +
+        (set.ok ? "可巡" : "阻断") + "</span> " + set.detail;
+      if (!set.items || !set.items.length) {
+        el.innerHTML = chip + '<p class="muted">次日边零行：无挂边日结，禁止刷成可巡绿</p>';
+        return;
+      }
+      el.innerHTML = chip + "<table><thead><tr><th>rack_no</th><th>next_date</th><th>状态</th></tr></thead><tbody>" +
+        set.items.map(i => "<tr><td>" + i.rack_no + "</td><td>" + i.next_date + "</td><td>" + i.status + "</td></tr>").join("") +
+        "</tbody></table>";
+    } catch (e) { el.textContent = e.message || String(e); }
+  }
   function bind() {
     CC.wireChrome();
     document.getElementById("btn-refresh").onclick = () => refresh().catch((e) => CC.flash(e, true));
@@ -35,7 +50,7 @@
   function start() {
     bind();
     setTimeout(async () => {
-      try { await CC.boot(title); await refresh(); }
+      try { await CC.boot(title); await refresh(); await refreshNextDay(); }
       catch (e) { CC.flash(e, true); }
     }, 50);
   }
